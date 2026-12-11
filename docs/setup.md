@@ -7,7 +7,7 @@ local LLM stack on Apple Silicon.
 
 - macOS, Apple Silicon (`uname -m` must report `arm64`)
 - Homebrew, then `just bootstrap` (installs Python 3.12, pipx, shellcheck,
-  shfmt, bats-core from `Brewfile` and runs `pipx ensurepath`)
+  shfmt, bats-core from `Brewfile` and runs `pipx ensurepath`); `just shellcheck-setup` installs the shellcheck 0.12.0 `just lint` runs
 - ~140 GB free disk for model weights
 
 > Python 3.12 is pinned for compatibility with the MLX ecosystem
