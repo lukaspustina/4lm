@@ -1,6 +1,6 @@
 # Spec: shellcheck 0.12 clean and pinned
 
-Status: Draft
+Status: Ready for Implementation
 Created: 2026-12-11
 
 ## Goal
@@ -91,16 +91,17 @@ GIVEN `.github/workflows/ci.yml` WHEN read THEN a `just shellcheck-setup` step p
 ## Decision log
 
 - Intent approved with both open-question recommendations, CI installs the pinned shellcheck and `just lint` uses the installed binary regardless of PATH (operator, 2026-12-11).
-- Upstream release binary with sha256 over shellcheck-py through uv: no shellcheck-py release ships 0.12 (newest `0.11.0.1`), so the intent's "shellcheck-py release that ships 0.12" and "through uv" cannot hold; the release tarball keeps the pin exact (agent default, pending confirmation)
-- Capture then here-string over `< <(cmd)`: a process substitution drops the upstream exit status, so a part-failed `pipx list` or `find` would start matching where today it does not (agent default, pending confirmation)
-- Recipe name `shellcheck-setup` over inlining into `harness-setup`: CI needs the shellcheck pin without go and the bats clone (agent default, pending confirmation)
-- `just lint` refuses a version mismatch over warning: a warning is how the 0.11 pin drifted unnoticed (agent default, pending confirmation)
-- `darwin.aarch64` only over a per-arch table: 4lm targets Apple Silicon and CI's `macos-latest` is arm64 (agent default, pending confirmation)
-- `Brewfile` keeps `brew "shellcheck"` over dropping it: `harness.toml:16` requires `shellcheck` on PATH and `tests/test_brewfile_split.bats:179` runs it; `just lint` no longer reads PATH (agent default, pending confirmation)
-- Reading MAJOR spec.md:18 fixed: the Brewfile Non-goal's reason now cites `harness.toml:16` and `tests/test_brewfile_split.bats:179` in place of two tests that do not assert the line (agent default, pending confirmation)
-- Reading MAJOR spec.md:40 fixed: `bin/4lm:1718` keeps grep without `--`, so behaviour stays unchanged for a `-`-prefixed path; the scenario asserting the new behaviour is dropped (agent default, pending confirmation)
-- Dry-run points taken as recommended: `find` capture shape at `bin/4lm:268`; `_`-prefixed per-site variables at script level; Req 2 limited to the two function sites; per-test stubs for `launchctl`, `find`, `pipx`; `install.sh` checks tested through a stubbed-PATH run; Phase 1 verified with an absolute-path 0.12.0 binary; checksum before uv-tool removal and an atomic move; uv removal skipped when absent; `curl`/`shasum`/`tar -xJf` only; exact `version: 0.12.0` match; `mkdir -p`; `shellcheck_url` just variable for tests; `none` for unparseable binaries; guard before shellcheck and shfmt; CI step after `brew bundle` without `if:`; docs limited to the three install lines (agent default, pending confirmation)
-- Fixes before the pin (Phase 1, then Phase 2): Phase 2's lint scenario needs clean scripts (agent default, pending confirmation)
+- Upstream release binary with sha256 over shellcheck-py through uv: no shellcheck-py release ships 0.12 (newest `0.11.0.1`), so the intent's "shellcheck-py release that ships 0.12" and "through uv" cannot hold; the release tarball keeps the pin exact (agent default, confirmed by operator, 2026-12-11)
+- Capture then here-string over `< <(cmd)`: a process substitution drops the upstream exit status, so a part-failed `pipx list` or `find` would start matching where today it does not (agent default, confirmed by operator, 2026-12-11)
+- Recipe name `shellcheck-setup` over inlining into `harness-setup`: CI needs the shellcheck pin without go and the bats clone (agent default, confirmed by operator, 2026-12-11)
+- `just lint` refuses a version mismatch over warning: a warning is how the 0.11 pin drifted unnoticed (agent default, confirmed by operator, 2026-12-11)
+- `darwin.aarch64` only over a per-arch table: 4lm targets Apple Silicon and CI's `macos-latest` is arm64 (agent default, confirmed by operator, 2026-12-11)
+- `Brewfile` keeps `brew "shellcheck"` over dropping it: `harness.toml:16` requires `shellcheck` on PATH and `tests/test_brewfile_split.bats:179` runs it; `just lint` no longer reads PATH (agent default, confirmed by operator, 2026-12-11)
+- Reading MAJOR spec.md:18 fixed: the Brewfile Non-goal's reason now cites `harness.toml:16` and `tests/test_brewfile_split.bats:179` in place of two tests that do not assert the line (agent default, confirmed by operator, 2026-12-11)
+- Reading MAJOR spec.md:40 fixed: `bin/4lm:1718` keeps grep without `--`, so behaviour stays unchanged for a `-`-prefixed path; the scenario asserting the new behaviour is dropped (agent default, confirmed by operator, 2026-12-11)
+- Dry-run points taken as recommended: `find` capture shape at `bin/4lm:268`; `_`-prefixed per-site variables at script level; Req 2 limited to the two function sites; per-test stubs for `launchctl`, `find`, `pipx`; `install.sh` checks tested through a stubbed-PATH run; Phase 1 verified with an absolute-path 0.12.0 binary; checksum before uv-tool removal and an atomic move; uv removal skipped when absent; `curl`/`shasum`/`tar -xJf` only; exact `version: 0.12.0` match; `mkdir -p`; `shellcheck_url` just variable for tests; `none` for unparseable binaries; guard before shellcheck and shfmt; CI step after `brew bundle` without `if:`; docs limited to the three install lines (agent default, confirmed by operator, 2026-12-11)
+- Fixes before the pin (Phase 1, then Phase 2): Phase 2's lint scenario needs clean scripts (agent default, confirmed by operator, 2026-12-11)
+- Approved through grant shellcheck-012/grant-2: "approve and confirm all" (operator via speed, 2026-12-11) to "approve specs/features/shellcheck-012/spec.md as Ready for Implementation, or revise it"
 
 ## Open decisions
 
