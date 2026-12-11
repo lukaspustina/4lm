@@ -1,7 +1,8 @@
 # Spec: shellcheck 0.12 clean and pinned
 
-Status: Ready for Implementation
+Status: Done
 Created: 2026-12-11
+Finished: 2026-12-11
 
 ## Goal
 

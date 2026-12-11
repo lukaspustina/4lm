@@ -92,3 +92,7 @@ $ just lint; echo rc=$?
 shfmt -i 2 -ci -d bin/4lm bin/4lm-backend-start.sh bin/4lm-webui-start.sh install.sh uninstall.sh tests/lint-profiles.sh
 rc=0
 ```
+
+### Checks to build
+
+- `local <var>=$(<cmd>)` (command substitution, not arithmetic) in the `scripts` list masks the command's exit status, and `.shellcheckrc` disables SC2155: a bats test in `tests/` that greps the `scripts` list for `local [A-Za-z_]+=\$\([^(]` and fails on a match.

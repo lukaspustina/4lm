@@ -10,6 +10,7 @@ before changing the model set, the backend choice or the activation model. Check
 ## Rules
 
 - Bash scripts start with `set -euo pipefail`.
+- `just lint` runs only `$HOME/.local/bin/shellcheck` 0.12.0 and refuses any other: run `just shellcheck-setup` once per machine; PATH `shellcheck` is ignored.
 - `4lm bench` unloads and reloads models: run it deliberately, load/unload cycles are an IOGPU panic trigger.
 - Never open the omlx dashboard over the LAN: its login sends the main key in clear text (`SECURITY.md`).
 - Plists live in `~/.4lm/launchd/`, never `~/Library/LaunchAgents/`; `4lm start`/`stop` bootstrap/bootout them, and only `4lm autostart enable` symlinks into `~/Library/LaunchAgents/`. After reboot services are stopped unless autostart is on.
