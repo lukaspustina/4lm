@@ -13,6 +13,7 @@
 scripts := "bin/4lm bin/4lm-backend-start.sh bin/4lm-webui-start.sh install.sh uninstall.sh tests/lint-profiles.sh"
 plists  := "launchd/com.4lm.backend.plist launchd/com.4lm.webui.plist"
 shfmt_opts := "-i 2 -ci"
+shellcheck_url := "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.darwin.aarch64.tar.xz"
 helpers_python := env_var_or_default("HELPERS_PYTHON", env_var("HOME") + "/.4lm/venv/bin/python")
 ci_venv := justfile_directory() / ".venv"
 
@@ -41,9 +42,9 @@ test:
         echo "skip: pytest — venv not installed (run just install)"
     fi
 
-# shellcheck + shfmt -d over every script.
-lint:
-    shellcheck {{scripts}}
+# The pinned ~/.local/bin/shellcheck + shfmt -d over every script.
+lint: _require-shellcheck
+    "$HOME/.local/bin/shellcheck" {{scripts}}
     shfmt {{shfmt_opts}} -d {{scripts}}
 
 # --- the other static gates --------------------------------------------------
@@ -155,15 +156,62 @@ models-rm model: _require-hf
 _require-hf:
     @command -v hf >/dev/null || { echo "hf not found — run: just install" >&2; exit 1; }
 
-# The tools the contract calls, pinned: shellcheck through uv (PyPI's shellcheck-py), shfmt through
-# go install, bats-core from its release tag into ~/.local. python3, plutil and xmllint come with
-# macOS, which plist-lint needs anyway.
+# Install shellcheck 0.12.0 from the upstream release into ~/.local/bin, verified against a pinned
+# sha256, and drop a uv-installed legacy shellcheck tool if one is present.
+shellcheck-setup:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    target="$HOME/.local/bin/shellcheck"
+    if [ -x "$target" ] && _sc_ver=$("$target" --version 2>/dev/null) && grep -Fxq 'version: 0.12.0' <<<"$_sc_ver"; then
+        exit 0
+    fi
+    d=$(mktemp -d)
+    trap 'rm -rf "$d"' EXIT
+    /usr/bin/curl -fsSL -o "$d/shellcheck.tar.xz" "{{shellcheck_url}}"
+    if ! echo "4ea9ce683eb2a3350fb87940161b0c2c15e5d98dff3f410860401c9c9664c11a  $d/shellcheck.tar.xz" | shasum -a 256 -c - >/dev/null; then
+        echo "shellcheck-setup: sha256 mismatch for {{shellcheck_url}}" >&2
+        exit 1
+    fi
+    tar -xJf "$d/shellcheck.tar.xz" -C "$d"
+    if command -v uv >/dev/null 2>&1; then
+        _legacy="shellcheck"
+        _tools=$(uv tool list 2>/dev/null || true)
+        if grep -Fq "${_legacy}-py" <<<"$_tools"; then
+            uv tool uninstall "${_legacy}-py"
+        fi
+    fi
+    mkdir -p "$HOME/.local/bin"
+    tmp=$(mktemp "$HOME/.local/bin/.shellcheck.XXXXXX")
+    cp "$d/shellcheck-v0.12.0/shellcheck" "$tmp"
+    chmod 755 "$tmp"
+    mv -f "$tmp" "$target"
+
+[private]
+_require-shellcheck:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    sc="$HOME/.local/bin/shellcheck"
+    found=none
+    if [ -x "$sc" ] && _sc_ver=$("$sc" --version 2>/dev/null); then
+        if grep -Fxq 'version: 0.12.0' <<<"$_sc_ver"; then
+            exit 0
+        fi
+        found=$(sed -n 's/^version: //p' <<<"$_sc_ver" | head -n 1)
+        found=${found:-none}
+    fi
+    echo "shellcheck 0.12.0 required at ${sc} (found: ${found}): run just shellcheck-setup" >&2
+    exit 1
+
+# The tools the contract calls, pinned: shellcheck through shellcheck-setup (upstream release,
+# sha256-verified), shfmt through go install, bats-core from its release tag into ~/.local. python3,
+# plutil and xmllint come with macOS, which plist-lint needs anyway.
 
 # Install the pinned shellcheck, shfmt and bats the contract needs.
 harness-setup:
     #!/usr/bin/env bash
     set -euo pipefail
-    uv tool install shellcheck-py==0.11.0.1
+    "{{just_executable()}}" --justfile "{{justfile()}}" \
+        shellcheck-setup
     go install mvdan.cc/sh/v3/cmd/shfmt@v3.14.1
     if [ "$(bats --version 2>/dev/null)" != "Bats 1.14.0" ]; then
         d=$(mktemp -d)

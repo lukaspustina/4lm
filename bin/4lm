@@ -147,7 +147,10 @@ require_component() {
 }
 
 is_loaded() { launchctl print "${LAUNCHD_DOMAIN}/$1" >/dev/null 2>&1; }
-is_running() { launchctl print "${LAUNCHD_DOMAIN}/$1" 2>/dev/null | grep -q "state = running"; }
+is_running() {
+  local out
+  out=$(launchctl print "${LAUNCHD_DOMAIN}/$1" 2>/dev/null) && grep -q "state = running" <<<"${out}"
+}
 # Kill and restart a loaded service. The daemon account cannot kickstart a
 # system job, but it owns the process: SIGTERM it and KeepAlive respawns it.
 service_kick() {
@@ -265,7 +268,9 @@ hf_is_cached() {
   local snap_dir="${cache_dir}/snapshots/${sha}"
   [[ -d "${snap_dir}" ]] || return 1
   # Snapshot dir must contain at least one file/symlink.
-  find "${snap_dir}" -mindepth 1 -print -quit 2>/dev/null | grep -q . || return 1
+  local snap_entry
+  snap_entry=$(find "${snap_dir}" -mindepth 1 -print -quit 2>/dev/null) || return 1
+  [[ -n "${snap_entry}" ]] || return 1
   local blobs_dir="${cache_dir}/blobs"
   [[ -d "${blobs_dir}" ]] || return 1
   # Any *.incomplete file in blobs/ means a partial download.
@@ -1715,7 +1720,7 @@ _doctor_check_models_cached() {
   [[ "${backend}" == "ollama" ]] && _ollama_list="$(ollama list 2>/dev/null)"
   while IFS='|' read -r name _path _od; do
     if [[ "${backend}" == "ollama" ]]; then
-      if echo "${_ollama_list}" | grep -qF "${_path}"; then
+      if grep -qF "${_path}" <<<"${_ollama_list}"; then
         ok "model cached: ${_path}"
       else
         warn "model not cached: ${_path} — run: 4lm model download"

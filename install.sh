@@ -110,7 +110,7 @@ echo "${C_DIM}══════════════════════
 webui_artifacts_present=0
 if [[ -f "${LAUNCHD_DIR}/com.4lm.webui.plist" ]] ||
   [[ -f "${LLM_HOME}/bin/4lm-webui-start.sh" ]] ||
-  (command -v pipx >/dev/null 2>&1 && pipx list --short 2>/dev/null | grep -q '^open-webui '); then
+  (command -v pipx >/dev/null 2>&1 && _pipx_webui=$(pipx list --short 2>/dev/null) && grep -q '^open-webui ' <<<"${_pipx_webui}"); then
   webui_artifacts_present=1
 fi
 readonly webui_artifacts_present
@@ -313,7 +313,7 @@ fi
 info "using ${PIPX_PYTHON} for pipx venvs"
 
 # Remove legacy mlx-openai-server pipx env if present (replaced by omlx).
-if pipx list --short 2>/dev/null | grep -q "^mlx-openai-server "; then
+if _pipx_legacy=$(pipx list --short 2>/dev/null) && grep -q "^mlx-openai-server " <<<"${_pipx_legacy}"; then
   info "Removing legacy mlx-openai-server pipx env…"
   pipx uninstall mlx-openai-server >/dev/null
   ok "mlx-openai-server removed"
@@ -332,7 +332,7 @@ while IFS= read -r line; do
     info "skipping ${pkg} (backend-only)"
     continue
   fi
-  if pipx list --short 2>/dev/null | grep -qE "^${pkg_listed} ${ver}( |$)"; then
+  if _pipx_pkgs=$(pipx list --short 2>/dev/null) && grep -qE "^${pkg_listed} ${ver}( |$)" <<<"${_pipx_pkgs}"; then
     info "${pkg}==${ver} already installed"
   else
     info "pipx install --python ${PIPX_PYTHON} ${pkg}==${ver}"
@@ -383,7 +383,7 @@ fi
 # socksio: required by httpx (used by huggingface_hub) when macOS system
 #   network settings configure a SOCKS proxy; without it downloads fail or
 #   fall back to a slow path.
-if pipx list --short 2>/dev/null | grep -q "^huggingface-hub "; then
+if _pipx_hf=$(pipx list --short 2>/dev/null) && grep -q "^huggingface-hub " <<<"${_pipx_hf}"; then
   for _pkg in hf-transfer socksio; do
     if pipx runpip huggingface-hub show "${_pkg}" >/dev/null 2>&1; then
       ok "${_pkg} already injected into huggingface-hub venv"

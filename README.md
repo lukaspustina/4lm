@@ -119,7 +119,7 @@ session, operated with `sudo 4lm <cmd>`. See
 ```sh
 just bootstrap   # Brewfile + Brewfile-tui (skipped if BACKEND_ONLY=1)
                  # core: shellcheck, shfmt, bats-core, jq, python@3.12,
-                 # pipx, llmfit, ollama; tui extra: opencode
+                 # pipx, llmfit, ollama; tui extra: opencode; lint pins shellcheck 0.12.0: just shellcheck-setup
 just install     # ~/.4lm/, pipx-installed deps,
                  # log rotation, opencode config
 just models lean # one profile: ~40 GB lean, ~63 GB mid, ~119 GB default (idempotent)

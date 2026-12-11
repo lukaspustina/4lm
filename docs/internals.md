@@ -18,7 +18,7 @@ install.sh                 # idempotent installer; --backend-only skips WebUI + 
 uninstall.sh               # full removal (services, ~/.4lm, newsyslog)
 requirements.txt           # pinned open-webui, huggingface_hub[cli]; omlx from git
 requirements-helpers.txt   # 4lm_helpers.py runtime deps (rich, pyyaml, pytest)
-Brewfile                   # core: shellcheck, shfmt, bats-core, jq, python@3.12, pipx, llmfit, ollama
+Brewfile                   # core: shellcheck (lint pins 0.12.0 via just shellcheck-setup), shfmt, bats-core, jq, python@3.12, pipx, llmfit, ollama
 Brewfile-tui               # TUI extras: opencode (skipped when BACKEND_ONLY=1)
 justfile                   # bootstrap / install / uninstall / models* / check / lint / fmt / test / ci*
 specs/sdd/                 # active SDDs; completed work archived under specs/done/sdd/
