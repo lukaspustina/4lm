@@ -114,7 +114,7 @@ if command -v pipx >/dev/null; then
       # `pipx list --short` normalises names: drops [extras], turns _ into -.
       pkg_listed="${pkg%%[*}"
       pkg_listed="${pkg_listed//_/-}"
-      if pipx list --short 2>/dev/null | grep -qE "^${pkg_listed} "; then
+      if _pipx_req=$(pipx list --short 2>/dev/null) && grep -qE "^${pkg_listed} " <<<"${_pipx_req}"; then
         pipx uninstall "${pkg_listed}" >/dev/null
         ok "pipx uninstall ${pkg_listed}"
       fi
@@ -122,7 +122,7 @@ if command -v pipx >/dev/null; then
   fi
   # Uninstall packages installed from git (not in requirements.txt).
   for _pkg in omlx mlx-openai-server; do
-    if pipx list --short 2>/dev/null | grep -qE "^${_pkg} "; then
+    if _pipx_git=$(pipx list --short 2>/dev/null) && grep -qE "^${_pkg} " <<<"${_pipx_git}"; then
       pipx uninstall "${_pkg}" >/dev/null
       ok "pipx uninstall ${_pkg}"
     fi
