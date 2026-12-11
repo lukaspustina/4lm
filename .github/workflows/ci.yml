@@ -34,6 +34,9 @@ jobs:
             brew bundle --file=Brewfile-tui
           fi
 
+      - name: Install pinned shellcheck
+        run: just shellcheck-setup
+
       - name: Cache pip dependencies
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:

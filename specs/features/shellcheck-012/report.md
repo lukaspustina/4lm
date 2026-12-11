@@ -41,3 +41,54 @@ rc=0
 $ PATH=<stub launchctl: prints "state = running", exits 1> bash -c 'source bin/4lm; is_running com.4lm.backend'; echo rc=$?
 rc=1
 ```
+
+## Phase 2 — Pin shellcheck 0.12.0 for lint and CI
+
+### Criteria
+
+| id | criterion | status | test file |
+|---|---|---|---|
+| C1 | Req 4: `just shellcheck-setup` installs 0.12.0 to `$HOME/.local/bin/shellcheck` from the darwin.aarch64 tarball, sha256-verified, mismatch leaves target unchanged, idempotent on 0.12.0, creates the dir, `shellcheck_url` overridable, sha256 not | green | tests/test_shellcheck_setup_c1.bats |
+| C2 | Req 5: `harness-setup` runs `shellcheck-setup` instead of `uv tool install shellcheck-py==0.11.0.1`; no tracked file outside `specs/` names `shellcheck-py` or `0.11.0.1` | green | tests/test_harness_setup_shellcheck_c2.bats |
+| C3 | Req 6: `just lint` runs `$HOME/.local/bin/shellcheck`; missing/wrong version exits non-zero before shellcheck/shfmt with `shellcheck 0.12.0 required at <path> (found: <version or none>): run just shellcheck-setup` | green | tests/test_lint_pinned_shellcheck_c3.bats |
+| C4 | Req 7: both CI matrix legs run `just shellcheck-setup` after `brew bundle`, before `just check`, no `if:` | green | tests/test_ci_shellcheck_setup_c4.bats |
+| C5 | Req 8: install/pin doc lines (`README.md:121`, `docs/setup.md:9`, `docs/internals.md:21`) name 0.12.0 and `just shellcheck-setup`; mention-only lines unchanged | green | tests/test_docs_shellcheck_pin_c5.bats |
+| C6 | GIVEN `$HOME/.local/bin/shellcheck` reports 0.12.0 WHEN `just lint` over clean scripts THEN exit 0 | green | tests/test_lint_c6_pinned_ok.bats |
+| C7 | GIVEN it reports 0.11.0 WHEN `just lint` THEN non-zero and the `(found: 0.11.0)` message | green | tests/test_lint_c7_wrong_version.bats |
+| C8 | GIVEN no `$HOME/.local/bin/shellcheck`, 0.12.0 on PATH WHEN `just lint` THEN non-zero and `(found: none)` | green | tests/test_lint_c8_missing_binary.bats |
+| C9 | GIVEN a tarball with mismatching sha256 WHEN `just shellcheck-setup` THEN non-zero and target unchanged | green | tests/test_shellcheck_setup_c9_sha_mismatch.bats |
+| C10 | GIVEN target already reports 0.12.0 WHEN `just shellcheck-setup` THEN downloads nothing, exit 0 | green | tests/test_shellcheck_setup_c10_idempotent.bats |
+| C11 | GIVEN the tree WHEN grepping tracked files outside `specs/` for `shellcheck-py` and `0.11.0.1` THEN nothing matches | green | tests/test_no_shellcheck_py_c11.bats |
+| C12 | GIVEN `.github/workflows/ci.yml` WHEN read THEN a `just shellcheck-setup` step precedes `just check`, outside any matrix condition | green | tests/test_ci_shellcheck_order_c12.bats |
+
+### Runs
+
+| group | coder runs | green by | tokens | seconds |
+|---|---|---|---|---|
+| G1 (justfile: C1, C2, C3, C6–C11) | 1 | sonnet | 21195 | 25 |
+| G2 (ci.yml: C4, C12) | 1 | sonnet | 13667 | 11 |
+| G3 (docs: C5) | 3 | sonnet | 16886 | 29 |
+
+Test changes before G1 (commit 8189ca8, `Harness-Test-Change`): the C2 and C11 tests named the retired PyPI package literally, so C11 matched them; needles built from pieces, assertions unchanged.
+
+### Reader
+
+none: review reads this range
+
+### Behavioural verification
+
+```
+$ ~/.local/bin/shellcheck --version | sed -n 2p     # before: uv shellcheck-py symlink
+version: 0.11.0
+$ just shellcheck-setup; echo rc=$?
+Uninstalled 1 executable: shellcheck
+rc=0
+$ ~/.local/bin/shellcheck --version | sed -n 2p
+version: 0.12.0
+$ just shellcheck-setup; echo rc=$?                 # idempotent, no download
+rc=0
+$ just lint; echo rc=$?
+"$HOME/.local/bin/shellcheck" bin/4lm bin/4lm-backend-start.sh bin/4lm-webui-start.sh install.sh uninstall.sh tests/lint-profiles.sh
+shfmt -i 2 -ci -d bin/4lm bin/4lm-backend-start.sh bin/4lm-webui-start.sh install.sh uninstall.sh tests/lint-profiles.sh
+rc=0
+```
