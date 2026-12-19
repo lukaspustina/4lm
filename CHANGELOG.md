@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Two API changes for clients: `reasoning_effort: "none"` and `"off"` now turn
   thinking off, and clients on other machines get HTTP 429 after 8 wrong API
   keys. Not yet measured with the shipped profiles.
+- `install.sh` compiles omlx's native Metal kernels when the Metal Toolchain is
+  installed, rebuilds an omlx that lacks them, and warns when it cannot.
+  Earlier installs always ran without these kernels.
 
 ## [0.9.0] - 2026-10-02
 

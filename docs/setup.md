@@ -545,6 +545,12 @@ it compares the commit pip recorded for the installed omlx with the pin, so
 moving the pin is all a bump takes — even between commits that report the same
 version.
 
+With full Xcode and its Metal Toolchain (`xcodebuild -downloadComponent
+MetalToolchain`) the installer also compiles omlx's native Metal kernels, which
+takes several minutes. Without them omlx runs slower generic code for some
+models; the installer warns, and a re-run after installing the toolchain
+rebuilds omlx. Command Line Tools alone are not enough.
+
 ### `4lm logs backend` shows no file
 
 The service hasn't run yet. Run `4lm start backend` first.
