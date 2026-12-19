@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- omlx pinned to v0.8.7 (`70b48f6a`). Upstream since v0.7.0: idle models stay
+  wired, so the first request after a long idle no longer wires the whole model
+  back in at once; faster Qwen3.8-Flash-Next decode; Qwen3-Reranker scores no
+  longer tie at 1.0; support for Qwen4, Hy4, Mistral 5 and oQh v2 checkpoints.
+  Two API changes for clients: `reasoning_effort: "none"` and `"off"` now turn
+  thinking off, and clients on other machines get HTTP 429 after 8 wrong API
+  keys. Not yet measured with the shipped profiles.
+
 ## [0.9.0] - 2026-10-02
 
 ### Added

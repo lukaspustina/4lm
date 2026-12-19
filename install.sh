@@ -347,7 +347,7 @@ done <"${SOURCE_DIR}/requirements.txt"
 # 0.7.0rc1 still says 0.7.0rc1). pip records the resolved commit in the
 # package's direct_url.json; anything else — another commit, or no record —
 # is force-reinstalled.
-readonly OMLX_GIT_REF="4d4f5a280bc1739ba2cf39c1cee44fd5cc89cb40" # v0.7.0, 2026-09-30
+readonly OMLX_GIT_REF="70b48f6a02321430db2276d0fd7d0454724db2a0" # v0.8.7, 2026-12-18
 
 # The commit pip recorded for the installed omlx, or nothing.
 omlx_installed_commit() {
