@@ -347,7 +347,7 @@ done <"${SOURCE_DIR}/requirements.txt"
 # 0.7.0rc1 still says 0.7.0rc1). pip records the resolved commit in the
 # package's direct_url.json; anything else — another commit, or no record —
 # is force-reinstalled.
-readonly OMLX_GIT_REF="4d4f5a280bc1739ba2cf39c1cee44fd5cc89cb40" # v0.7.0, 2026-09-30
+readonly OMLX_GIT_REF="70b48f6a02321430db2276d0fd7d0454724db2a0" # v0.8.7, 2026-12-18
 
 # The commit pip recorded for the installed omlx, or nothing.
 omlx_installed_commit() {
@@ -361,20 +361,51 @@ omlx_installed_commit() {
   return 0
 }
 
+# True when the installed omlx carries compiled native kernels.
+omlx_has_kernels() {
+  local venvs
+  venvs="$(pipx environment --value PIPX_LOCAL_VENVS 2>/dev/null)" || return 1
+  compgen -G "${venvs}/omlx/lib/python*/site-packages/omlx/custom_kernels/*/_ext*.so" >/dev/null
+}
+
+# omlx compiles its native Metal kernels only on request, and falls back to
+# slower generic code without them. `xcrun -f metal` finds a path even when
+# the toolchain is missing, so run the compiler instead. UV_NO_CACHE: uv would
+# otherwise reuse a wheel of the same commit that was built without kernels.
+metal_works() { xcrun metal --version >/dev/null 2>&1; }
+
+install_omlx() {
+  local spec="git+https://github.com/jundot/omlx.git@${OMLX_GIT_REF}"
+  if metal_works; then
+    info "pipx install --python ${PIPX_PYTHON} ${spec} (with native kernels, takes several minutes)"
+    OMLX_WITH_CUSTOM_KERNEL=1 UV_NO_CACHE=1 pipx install --python "${PIPX_PYTHON}" "$@" "${spec}"
+  else
+    info "pipx install --python ${PIPX_PYTHON} ${spec}"
+    pipx install --python "${PIPX_PYTHON}" "$@" "${spec}"
+  fi
+}
+
 # `|| true`: no omlx line makes grep exit 1, which set -euo pipefail would
 # treat as fatal — but "absent" is a normal state, handled by the branch below.
 omlx_listed="$(pipx list --short 2>/dev/null | grep "^omlx " || true)"
 if [[ -z "${omlx_listed}" ]]; then
-  info "pipx install --python ${PIPX_PYTHON} git+https://github.com/jundot/omlx.git@${OMLX_GIT_REF}"
-  pipx install --python "${PIPX_PYTHON}" "git+https://github.com/jundot/omlx.git@${OMLX_GIT_REF}"
+  install_omlx
 else
   omlx_commit="$(omlx_installed_commit)"
-  if [[ "${omlx_commit}" == "${OMLX_GIT_REF}" ]]; then
-    ok "omlx already installed (${OMLX_GIT_REF:0:8})"
-  else
+  if [[ "${omlx_commit}" != "${OMLX_GIT_REF}" ]]; then
     info "omlx at ${omlx_commit:-unknown commit} != pinned ${OMLX_GIT_REF:0:8} — reinstalling"
-    pipx install --python "${PIPX_PYTHON}" --force "git+https://github.com/jundot/omlx.git@${OMLX_GIT_REF}"
+    install_omlx --force
+  elif metal_works && ! omlx_has_kernels; then
+    info "omlx ${OMLX_GIT_REF:0:8} has no native kernels — rebuilding"
+    install_omlx --force
+  else
+    ok "omlx already installed (${OMLX_GIT_REF:0:8})"
   fi
+fi
+if ! metal_works && ! omlx_has_kernels; then
+  warn "omlx runs without its native Metal kernels (slower). Install full Xcode, run"
+  warn "  xcodebuild -downloadComponent MetalToolchain"
+  warn "and re-run install.sh"
 fi
 
 # ---- 9c. Inject extras into huggingface-hub venv ----------------------------

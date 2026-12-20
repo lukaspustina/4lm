@@ -30,6 +30,8 @@ SH
   #
   # omlx `install` invocations are logged to OMLX_INSTALL_LOG; with
   # OMLX_INSTALL_RESULT_COMMIT set, a successful install rewrites the marker.
+  # Each logged line also carries the kernel-build environment. With
+  # OMLX_KERNELS_PRESENT set, the fake venv holds a compiled native kernel.
   cat > "${STUB_BIN}/pipx" <<'SH'
 #!/usr/bin/env bash
 venvs="${BATS_TMPDIR}/venvs-${BATS_TEST_NAME// /_}"
@@ -49,12 +51,16 @@ case "$1" in
     if [[ -n "${commit}" && "${commit}" != "none" ]]; then
       mkdir -p "${d}"
       printf '{"url": "https://github.com/jundot/omlx.git", "vcs_info": {"vcs": "git", "commit_id": "%s"}}\n' "${commit}" > "${d}/direct_url.json"
+      if [[ -n "${OMLX_KERNELS_PRESENT:-}" ]]; then
+        mkdir -p "${d%/*}/omlx/custom_kernels/attention"
+        : > "${d%/*}/omlx/custom_kernels/attention/_ext.cpython-312-darwin.so"
+      fi
     fi
     echo "${venvs}"
     ;;
   install)
     if [[ "$*" == *"omlx.git@"* ]]; then
-      echo "$*" >> "${OMLX_INSTALL_LOG:-/dev/null}"
+      echo "$* kernel=${OMLX_WITH_CUSTOM_KERNEL:-0} nocache=${UV_NO_CACHE:-0}" >> "${OMLX_INSTALL_LOG:-/dev/null}"
       if [[ -n "${OMLX_INSTALLED_MARKER:-}" && -n "${OMLX_INSTALL_RESULT_COMMIT:-}" ]]; then
         echo "${OMLX_INSTALL_RESULT_COMMIT}" > "${OMLX_INSTALLED_MARKER}"
       fi
@@ -76,6 +82,13 @@ fi
 exit 0
 SH
   chmod +x "${STUB_BIN}/python3.12"
+
+  # Stub xcrun: the host's Metal Toolchain must not decide the result.
+  cat > "${STUB_BIN}/xcrun" <<'SH'
+#!/usr/bin/env bash
+[[ "$1" == "metal" && -n "${METAL_PRESENT:-}" ]]
+SH
+  chmod +x "${STUB_BIN}/xcrun"
 
   export PATH="${STUB_BIN}:${PATH}"
 }
@@ -166,6 +179,51 @@ SH
   [ "$(grep -c 'omlx.git@' "${OMLX_INSTALL_LOG}")" = "1" ]
 
   : >"${OMLX_INSTALL_LOG}"
+  run "${REPO_ROOT}/install.sh"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'omlx.git@' "${OMLX_INSTALL_LOG}")" = "0" ]
+}
+
+# Seeds the install log and the installed commit for the kernel tests.
+_kernel_case() {
+  export OMLX_INSTALLED_MARKER="${BATS_TMPDIR}/omlx-marker-${BATS_TEST_NAME}"
+  echo "$1" >"${OMLX_INSTALLED_MARKER}"
+  export OMLX_INSTALL_LOG="${BATS_TMPDIR}/omlx-install-log-${BATS_TEST_NAME}"
+  : >"${OMLX_INSTALL_LOG}"
+}
+
+@test "install.sh builds omlx's native kernels, uncached, when the Metal Toolchain works" {
+  _kernel_case ""
+  export METAL_PRESENT=1
+
+  run "${REPO_ROOT}/install.sh"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'kernel=1 nocache=1' "${OMLX_INSTALL_LOG}")" = "1" ]
+  [[ "${output}" != *"MetalToolchain"* ]] || false
+}
+
+@test "install.sh installs omlx without kernels and warns when the Metal Toolchain is missing" {
+  _kernel_case ""
+
+  run "${REPO_ROOT}/install.sh"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'kernel=0' "${OMLX_INSTALL_LOG}")" = "1" ]
+  [[ "${output}" == *"xcodebuild -downloadComponent MetalToolchain"* ]] || false
+}
+
+@test "install.sh rebuilds a pinned omlx without kernels once the Metal Toolchain works" {
+  _kernel_case "$(grep -E '^readonly OMLX_GIT_REF=' "${REPO_ROOT}/install.sh" | cut -d'"' -f2)"
+  export METAL_PRESENT=1
+
+  run "${REPO_ROOT}/install.sh"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '--force.*kernel=1' "${OMLX_INSTALL_LOG}")" = "1" ]
+}
+
+@test "install.sh leaves a pinned omlx with kernels alone" {
+  _kernel_case "$(grep -E '^readonly OMLX_GIT_REF=' "${REPO_ROOT}/install.sh" | cut -d'"' -f2)"
+  export METAL_PRESENT=1 OMLX_KERNELS_PRESENT=1
+
   run "${REPO_ROOT}/install.sh"
   [ "$status" -eq 0 ]
   [ "$(grep -c 'omlx.git@' "${OMLX_INSTALL_LOG}")" = "0" ]
