@@ -19,6 +19,7 @@ mkdir -p "${HOME}"
 # Default log file for launchctl stub.
 export LAUNCHCTL_LOG="${BATS_TMPDIR}/launchctl.log"
 : >"${LAUNCHCTL_LOG}"
+rm -f "${LAUNCHCTL_LOG}.booted"
 
 # No system daemon plist unless a test stages one — keeps the suite in GUI
 # mode on a host where daemon mode is installed.

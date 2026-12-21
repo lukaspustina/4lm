@@ -47,6 +47,8 @@ unset _script_dir
 
 # Profile-switch /v1/models poll budget in elapsed wall-clock seconds. Tests override via env.
 readonly BACKEND_POLL_SECS="${BACKEND_POLL_SECS:-30}"
+# Stop wait for launchd to drop a booted-out job, in wall-clock seconds. Tests override via env.
+readonly STOP_WAIT_SECS="${STOP_WAIT_SECS:-60}"
 
 # Cache uid once.
 UID_NUM="$(id -u)"
@@ -147,6 +149,15 @@ require_component() {
 }
 
 is_loaded() { launchctl print "${LAUNCHD_DOMAIN}/$1" >/dev/null 2>&1; }
+# Poll until launchd no longer lists <target> (full domain/label); 1 after STOP_WAIT_SECS.
+wait_unlisted() {
+  local target="$1" start="${SECONDS}"
+  while launchctl print "${target}" >/dev/null 2>&1; do
+    ((SECONDS - start >= STOP_WAIT_SECS)) && return 1
+    sleep 0.5
+  done
+  return 0
+}
 is_running() {
   local out
   out=$(launchctl print "${LAUNCHD_DOMAIN}/$1" 2>/dev/null) && grep -q "state = running" <<<"${out}"
@@ -416,6 +427,10 @@ service_stop() {
   fi
   launchctl bootout "${LAUNCHD_DOMAIN}/${label}" >/dev/null 2>&1 ||
     warn "${label}: bootout returned non-zero — service may still be running"
+  if ! wait_unlisted "${LAUNCHD_DOMAIN}/${label}"; then
+    warn "${label} still loaded after ${STOP_WAIT_SECS}s"
+    return 1
+  fi
   ok "${label} stopped"
 }
 
@@ -2584,6 +2599,7 @@ daemon_dispatch() {
     stop)
       if launchctl print "${job}" >/dev/null 2>&1; then
         launchctl bootout "${job}" || warn "${BACKEND_LABEL}: bootout returned non-zero"
+        wait_unlisted "${job}" || die "${job} still listed after ${STOP_WAIT_SECS}s — retry: sudo 4lm stop"
         ok "${BACKEND_LABEL} stopped"
       else
         info "${BACKEND_LABEL} not loaded"
