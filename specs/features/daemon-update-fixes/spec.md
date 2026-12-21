@@ -38,8 +38,8 @@ account's outbound HTTPS needs and the alternative pipx venv location. The loop 
 2. Daemon `sudo 4lm stop` returns only once `launchctl print system/com.4lm.backend` fails, polling within a bounded wall-clock wait; when the bound passes with the job still listed it exits non-zero with a message that names the job and says to retry `sudo 4lm stop`.
 3. GUI `service_stop` returns only once `is_loaded <label>` fails, within the same bound; when the bound passes it prints a warning naming the label and returns 1 (so `4lm stop` exits non-zero and `4lm uninstall` stops before removing anything further).
 4. The stop wait bound is 30 s, polled every 0.5 s, overridable for tests through an env variable in the `BACKEND_POLL_SECS` pattern.
-5. When omlx must be reinstalled (other commit, unreadable commit, or missing native kernels with a working Metal Toolchain) and the venv's `lib/python<X.Y>` matches the major.minor of `PIPX_PYTHON`, `install.sh` runs exactly one `pipx install --force <spec>` without `--python` and no `pipx uninstall omlx`.
-6. When the venv's `lib/python<X.Y>` differs from `PIPX_PYTHON`'s major.minor (or cannot be read), `install.sh` runs `pipx uninstall omlx` and then `pipx install --python "${PIPX_PYTHON}" <spec>` without `--force`.
+5. When omlx must be reinstalled (other commit, unreadable commit, or missing native kernels with a working Metal Toolchain) and the venv's `lib/python<X.Y>` matches the major.minor of `PIPX_PYTHON` or cannot be read, `install.sh` runs exactly one `pipx install --force <spec>` without `--python` and no `pipx uninstall omlx`.
+6. Only when the venv's `lib/python<X.Y>` is read and differs from `PIPX_PYTHON`'s major.minor, `install.sh` runs `pipx uninstall omlx` and then `pipx install --python "${PIPX_PYTHON}" <spec>` without `--force`.
 7. No `pipx install` of omlx combines `--python` with `--force`; both reinstall paths and the first install carry `OMLX_WITH_CUSTOM_KERNEL=1 UV_NO_CACHE=1` when `metal_works`, and none when it does not.
 8. `docs/setup.md`, daemon Prerequisites, states that the daemon account needs outbound HTTPS to `github.com`, `pypi.org` and `files.pythonhosted.org` for install and update, why (an application firewall that prompts per user cannot prompt a hidden account, and the install then hangs in `git fetch` until it times out), and that its pipx venvs may live under `~/Library/Application Support/pipx/venvs`; generic wording only.
 9. `just harness-verify` passes, with the bats reinstall tests in `tests/test_install_idempotent.bats` asserting the calls of requirements 5 to 7 instead of today's `--force` with `--python`.
@@ -78,6 +78,7 @@ GIVEN `docs/setup.md` WHEN the daemon Prerequisites are read THEN they name `git
 - The fix waits in `stop` rather than making `start` handle a job being removed: one place per domain, and `stop` returning means stopped.
 - Wait bound 30 s polled every 0.5 s, env-overridable for tests like `BACKEND_POLL_SECS` (agent default, pending confirmation)
 - On bound expiry daemon stop exits non-zero and GUI `service_stop` returns 1 instead of reporting stopped (agent default, pending confirmation)
+- An unreadable venv Python takes the `--force` path, never the uninstall path, so a failed install keeps the listed omlx (agent default, pending confirmation)
 - Non-goal "`restart` unchanged": names no defect, restart kickstarts and never boots out (agent default, pending confirmation)
 - Non-goal "`autostart disable` keeps its unawaited bootout": names no defect, nothing starts the job afterwards in that command (agent default, pending confirmation)
 - Non-goal "`requirements.txt` packages keep `--python … --force`": names no defect, the intent scopes the reinstall fix to `install_omlx` (agent default, pending confirmation)
