@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-21
+
 ### Changed
 - omlx pinned to v0.8.7 (`70b48f6a`). Upstream since v0.7.0: idle models stay
   wired, so the first request after a long idle no longer wires the whole model
@@ -14,10 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer tie at 1.0; support for Qwen4, Hy4, Mistral 5 and oQh v2 checkpoints.
   Two API changes for clients: `reasoning_effort: "none"` and `"off"` now turn
   thinking off, and clients on other machines get HTTP 429 after 8 wrong API
-  keys. Not yet measured with the shipped profiles.
+  keys.
 - `install.sh` compiles omlx's native Metal kernels when the Metal Toolchain is
   installed, rebuilds an omlx that lacks them, and warns when it cannot.
   Earlier installs always ran without these kernels.
+
+### Fixed
+- `4lm stop` returns only once launchd has dropped the backend job (at most
+  60 s), so `4lm stop && 4lm start` no longer fails on a job still being
+  removed. In daemon mode `start` died with "kickstart … failed"; in GUI mode
+  the backend stayed unloaded.
+- Reinstalling omlx keeps the pinned Python: pipx ignored `--python` together
+  with `--force`. When the venv's Python matches, the reinstall keeps the venv,
+  so a failed install leaves the working omlx in place.
+- `docs/setup.md`: the daemon account needs outbound HTTPS to GitHub and PyPI
+  for install and update, and pipx may keep its venvs under
+  `~/Library/Application Support/pipx/venvs`.
 
 ## [0.9.0] - 2026-10-02
 
