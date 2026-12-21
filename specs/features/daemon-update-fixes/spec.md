@@ -37,7 +37,7 @@ account's outbound HTTPS needs and the alternative pipx venv location. The loop 
 1. The loop command under `## Loop` in `specs/features/daemon-update-fixes/bug.md` (the `bash <<'LOOP' … LOOP` block), run from the repository root, exits 0 and prints only `PASS` lines: `PASS 1a daemon stop+start`, `PASS 1b GUI stop+start`, `PASS 2 (3.12 venv) …`, `PASS 2 (3.11 venv) …`, `PASS 3 docs/setup.md`. Today it exits 1 with seven `FAIL` lines.
 2. Daemon `sudo 4lm stop` returns only once `launchctl print system/com.4lm.backend` fails, polling within a bounded wall-clock wait; when the bound passes with the job still listed it exits non-zero with a message that names the job and says to retry `sudo 4lm stop`.
 3. GUI `service_stop` returns only once `is_loaded <label>` fails, within the same bound; when the bound passes it prints a warning naming the label and returns 1 (so `4lm stop` exits non-zero and `4lm uninstall` stops before removing anything further).
-4. The stop wait bound is 30 s, polled every 0.5 s, overridable for tests through an env variable in the `BACKEND_POLL_SECS` pattern.
+4. The stop wait bound is 60 s, polled every 0.5 s, overridable for tests through an env variable in the `BACKEND_POLL_SECS` pattern.
 5. When omlx must be reinstalled (other commit, unreadable commit, or missing native kernels with a working Metal Toolchain) and the venv's `lib/python<X.Y>` matches the major.minor of `PIPX_PYTHON` or cannot be read, `install.sh` runs exactly one `pipx install --force <spec>` without `--python` and no `pipx uninstall omlx`.
 6. Only when the venv's `lib/python<X.Y>` is read and differs from `PIPX_PYTHON`'s major.minor, `install.sh` runs `pipx uninstall omlx` and then `pipx install --python "${PIPX_PYTHON}" <spec>` without `--force`.
 7. No `pipx install` of omlx combines `--python` with `--force`; both reinstall paths and the first install carry `OMLX_WITH_CUSTOM_KERNEL=1 UV_NO_CACHE=1` when `metal_works`, and none when it does not.
@@ -76,13 +76,15 @@ GIVEN `docs/setup.md` WHEN the daemon Prerequisites are read THEN they name `git
 - `pipx reinstall --python` rejected as the omlx fix: it reinstalls the original spec, so it would not move omlx to a new `OMLX_GIT_REF`.
 - Unconditional `pipx uninstall omlx` before install rejected (operator, grant daemon-update-fixes/grant-1, 2026-12-21): a failed install must leave the working omlx in place.
 - The fix waits in `stop` rather than making `start` handle a job being removed: one place per domain, and `stop` returning means stopped.
-- Wait bound 30 s polled every 0.5 s, env-overridable for tests like `BACKEND_POLL_SECS` (agent default, pending confirmation)
-- On bound expiry daemon stop exits non-zero and GUI `service_stop` returns 1 instead of reporting stopped (agent default, pending confirmation)
-- An unreadable venv Python takes the `--force` path, never the uninstall path, so a failed install keeps the listed omlx (agent default, pending confirmation)
-- Non-goal "`restart` unchanged": names no defect, restart kickstarts and never boots out (agent default, pending confirmation)
-- Non-goal "`autostart disable` keeps its unawaited bootout": names no defect, nothing starts the job afterwards in that command (agent default, pending confirmation)
-- Non-goal "`requirements.txt` packages keep `--python … --force`": names no defect, the intent scopes the reinstall fix to `install_omlx` (agent default, pending confirmation)
-- Non-goal "`start` gains no handling for a job being removed": names no defect, the wait in `stop` removes the race (agent default, pending confirmation)
+- Wait bound 60 s polled every 0.5 s, env-overridable for tests like `BACKEND_POLL_SECS`; launchd took up to ~20 s to drop a ~100 GiB omlx job on a real host, so 30 s left too little margin (operator, 2026-12-21)
+- On bound expiry daemon stop exits non-zero and GUI `service_stop` returns 1 instead of reporting stopped (agent default, confirmed by operator, 2026-12-21)
+- An unreadable venv Python takes the `--force` path, never the uninstall path, so a failed install keeps the listed omlx (agent default, confirmed by operator, 2026-12-21)
+- Non-goal "`restart` unchanged": names no defect, restart kickstarts and never boots out (agent default, confirmed by operator, 2026-12-21)
+- Non-goal "`autostart disable` keeps its unawaited bootout": names no defect, nothing starts the job afterwards in that command (agent default, confirmed by operator, 2026-12-21)
+- Non-goal "`requirements.txt` packages keep `--python … --force`": names no defect, the intent scopes the reinstall fix to `install_omlx` (agent default, confirmed by operator, 2026-12-21)
+- Non-goal "`start` gains no handling for a job being removed": names no defect, the wait in `stop` removes the race (agent default, confirmed by operator, 2026-12-21)
+
+- Revised through grant daemon-update-fixes/grant-3: wait bound 60 s, every other agent default confirmed (operator via coord-4lm, 2026-12-21)
 
 ## Open decisions
 
