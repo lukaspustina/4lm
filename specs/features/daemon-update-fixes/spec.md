@@ -1,6 +1,6 @@
 # Spec: daemon update fixes — stop/start race, omlx reinstall Python, daemon network docs
 
-Status: Draft
+Status: Ready for Implementation
 Created: 2026-12-21
 
 ## Goal
@@ -85,6 +85,7 @@ GIVEN `docs/setup.md` WHEN the daemon Prerequisites are read THEN they name `git
 - Non-goal "`start` gains no handling for a job being removed": names no defect, the wait in `stop` removes the race (agent default, confirmed by operator, 2026-12-21)
 
 - Revised through grant daemon-update-fixes/grant-3: wait bound 60 s, every other agent default confirmed (operator via coord-4lm, 2026-12-21)
+- Ready without operator halt under intent grant daemon-update-fixes/grant-2: no trigger held (spec reader, 2026-12-21)
 
 ## Open decisions
 
