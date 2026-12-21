@@ -1,7 +1,8 @@
 # Spec: daemon update fixes — stop/start race, omlx reinstall Python, daemon network docs
 
-Status: Ready for Implementation
+Status: Done
 Created: 2026-12-21
+Finished: 2026-12-21
 
 ## Goal
 
