@@ -83,6 +83,7 @@ as_other() { export STUB_UID=501 STUB_USER=someone; }
 @test "root stop boots out the system job" {
   as_root
   export LAUNCHCTL_PRINT_OUTPUT="state = running"
+  export LAUNCHCTL_DROP_ON_BOOTOUT=1
   run "${BIN}" stop
   [ "$status" -eq 0 ]
   grep -qxF "bootout system/com.4lm.backend" "${LAUNCHCTL_LOG}"

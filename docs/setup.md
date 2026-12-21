@@ -311,6 +311,12 @@ set as a GUI session. Backend only; there is no WebUI or opencode in this mode.
   `~/.local/bin/4lm` shadows the daemon CLI in `sudo`'s `PATH`. Remove it
   **before** installing the daemon — `4lm stop && 4lm uninstall --confirm` —
   because once the daemon exists, the CLI routes everything to it.
+- Outbound HTTPS from the account to `github.com`, `pypi.org` and
+  `files.pythonhosted.org`, for install and update. An application firewall
+  that prompts per user cannot prompt a hidden account, so the connection stays
+  blocked and the install hangs in `git fetch` until it times out.
+- The account's pipx venvs may live under
+  `~/Library/Application Support/pipx/venvs` instead of `~/.local/pipx/venvs`.
 
 **Install** (idempotent — re-run it to update scripts and the CLI). It runs
 from the checkout, since the installed CLI has no sources:

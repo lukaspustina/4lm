@@ -66,6 +66,9 @@ case "$1" in
       fi
     fi
     ;;
+  uninstall)
+    echo "$*" >> "${OMLX_INSTALL_LOG:-/dev/null}"
+    ;;
 esac
 exit 0
 SH
@@ -151,7 +154,11 @@ SH
 
   run "${REPO_ROOT}/install.sh"
   [ "$status" -eq 0 ]
-  [ "$(grep -c -- "--force.*omlx.git@${git_ref}" "${OMLX_INSTALL_LOG}")" = "1" ]
+  # The stub venv is lib/python3.12, matching PIPX_PYTHON: force, no --python.
+  [ "$(grep -c 'omlx.git@' "${OMLX_INSTALL_LOG}")" = "1" ]
+  [ "$(grep -c -- "^install --force .*omlx.git@${git_ref}" "${OMLX_INSTALL_LOG}")" = "1" ]
+  [ "$(grep -c -- '--python' "${OMLX_INSTALL_LOG}")" = "0" ]
+  [ "$(grep -c 'uninstall omlx' "${OMLX_INSTALL_LOG}")" = "0" ]
   [[ "${output}" == *"01234567"*"${git_ref:0:8}"* ]] || false
 }
 
@@ -163,7 +170,9 @@ SH
 
   run "${REPO_ROOT}/install.sh"
   [ "$status" -eq 0 ]
-  [ "$(grep -c -- '--force' "${OMLX_INSTALL_LOG}")" = "1" ]
+  [ "$(grep -c -- '^install --force ' "${OMLX_INSTALL_LOG}")" = "1" ]
+  [ "$(grep -c -- '--python' "${OMLX_INSTALL_LOG}")" = "0" ]
+  [ "$(grep -c 'uninstall omlx' "${OMLX_INSTALL_LOG}")" = "0" ]
 }
 
 @test "install.sh converges omlx to the pinned commit across two runs" {
@@ -217,7 +226,9 @@ _kernel_case() {
 
   run "${REPO_ROOT}/install.sh"
   [ "$status" -eq 0 ]
-  [ "$(grep -c -- '--force.*kernel=1' "${OMLX_INSTALL_LOG}")" = "1" ]
+  [ "$(grep -c -- '^install --force .*kernel=1 nocache=1' "${OMLX_INSTALL_LOG}")" = "1" ]
+  [ "$(grep -c -- '--python' "${OMLX_INSTALL_LOG}")" = "0" ]
+  [ "$(grep -c 'uninstall omlx' "${OMLX_INSTALL_LOG}")" = "0" ]
 }
 
 @test "install.sh leaves a pinned omlx with kernels alone" {

@@ -361,6 +361,18 @@ omlx_installed_commit() {
   return 0
 }
 
+# The X.Y of the Python the installed omlx venv runs, or nothing.
+omlx_venv_python() {
+  local venvs d
+  venvs="$(pipx environment --value PIPX_LOCAL_VENVS 2>/dev/null)" || return 0
+  for d in "${venvs}"/omlx/lib/python*; do
+    [[ -d "${d}" ]] || continue
+    echo "${d##*/python}"
+    return 0
+  done
+  return 0
+}
+
 # True when the installed omlx carries compiled native kernels.
 omlx_has_kernels() {
   local venvs
@@ -377,11 +389,25 @@ metal_works() { xcrun metal --version >/dev/null 2>&1; }
 install_omlx() {
   local spec="git+https://github.com/jundot/omlx.git@${OMLX_GIT_REF}"
   if metal_works; then
-    info "pipx install --python ${PIPX_PYTHON} ${spec} (with native kernels, takes several minutes)"
-    OMLX_WITH_CUSTOM_KERNEL=1 UV_NO_CACHE=1 pipx install --python "${PIPX_PYTHON}" "$@" "${spec}"
+    info "pipx install $* ${spec} (with native kernels, takes several minutes)"
+    OMLX_WITH_CUSTOM_KERNEL=1 UV_NO_CACHE=1 pipx install "$@" "${spec}"
   else
-    info "pipx install --python ${PIPX_PYTHON} ${spec}"
-    pipx install --python "${PIPX_PYTHON}" "$@" "${spec}"
+    info "pipx install $* ${spec}"
+    pipx install "$@" "${spec}"
+  fi
+}
+
+# `pipx install --force` keeps the venv's Python, so a venv built on another
+# Python than the pinned one is removed first and rebuilt on PIPX_PYTHON.
+reinstall_omlx() {
+  local venv_python
+  venv_python="$(omlx_venv_python)"
+  if [[ -z "${venv_python}" || "${venv_python}" == "${PIPX_PYTHON#python}" ]]; then
+    install_omlx --force
+  else
+    info "omlx venv runs Python ${venv_python} != ${PIPX_PYTHON#python} — rebuilding"
+    pipx uninstall omlx
+    install_omlx --python "${PIPX_PYTHON}"
   fi
 }
 
@@ -389,15 +415,15 @@ install_omlx() {
 # treat as fatal — but "absent" is a normal state, handled by the branch below.
 omlx_listed="$(pipx list --short 2>/dev/null | grep "^omlx " || true)"
 if [[ -z "${omlx_listed}" ]]; then
-  install_omlx
+  install_omlx --python "${PIPX_PYTHON}"
 else
   omlx_commit="$(omlx_installed_commit)"
   if [[ "${omlx_commit}" != "${OMLX_GIT_REF}" ]]; then
     info "omlx at ${omlx_commit:-unknown commit} != pinned ${OMLX_GIT_REF:0:8} — reinstalling"
-    install_omlx --force
+    reinstall_omlx
   elif metal_works && ! omlx_has_kernels; then
     info "omlx ${OMLX_GIT_REF:0:8} has no native kernels — rebuilding"
-    install_omlx --force
+    reinstall_omlx
   else
     ok "omlx already installed (${OMLX_GIT_REF:0:8})"
   fi

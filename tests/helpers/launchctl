@@ -6,8 +6,15 @@ LOG="${LAUNCHCTL_LOG:-${BATS_TMPDIR:-/tmp}/launchctl.log}"
 echo "$*" >> "${LOG}"
 
 # `launchctl print` is used by is_loaded/is_running. Default: not loaded.
+# LAUNCHCTL_DROP_ON_BOOTOUT=1: after a bootout, every later print exits 1.
 case "${1:-}" in
+  bootout)
+    [[ -n "${LAUNCHCTL_DROP_ON_BOOTOUT:-}" ]] && touch "${LOG}.booted"
+    ;;
   print)
+    if [[ -n "${LAUNCHCTL_DROP_ON_BOOTOUT:-}" && -f "${LOG}.booted" ]]; then
+      exit 1
+    fi
     if [[ -n "${LAUNCHCTL_PRINT_OUTPUT:-}" ]]; then
       printf '%s\n' "${LAUNCHCTL_PRINT_OUTPUT}"
       exit 0
